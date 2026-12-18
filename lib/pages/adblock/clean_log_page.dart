@@ -41,9 +41,8 @@ class _CleanLogPageState extends State<CleanLogPage> {
           final items = logs.toList();
           return CustomScrollView(
             slivers: [
-              ViewSliverSafeArea.bottom(
-                left: true,
-                right: true,
+              ViewSliverSafeArea(
+                bottom: 24,
                 sliver: SliverList.separated(
                   itemCount: items.length,
                   separatorBuilder: (_, _) => Divider(

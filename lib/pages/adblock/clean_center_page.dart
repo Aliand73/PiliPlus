@@ -159,10 +159,8 @@ class _CleanCenterPageState extends State<CleanCenterPage> {
       appBar: AppBar(title: const Text('净化中心')),
       body: CustomScrollView(
         slivers: [
-          ViewSliverSafeArea.bottom(
-            left: true,
-            right: true,
-            minBottom: 24,
+          ViewSliverSafeArea(
+            bottom: 24,
             sliver: SliverList.builder(
               itemCount: items.length,
               itemBuilder: (context, index) => items[index],

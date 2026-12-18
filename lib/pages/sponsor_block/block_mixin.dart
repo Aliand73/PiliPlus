@@ -110,7 +110,7 @@ mixin BlockMixin on GetxController {
     _dmTriedTarget = suggestion.seconds;
     final auto = AdBlock.dmAuto;
     if (auto) {
-      unawaited(onSeek(Duration(milliseconds: targetMs)));
+      unawaited(seekTo(Duration(milliseconds: targetMs)));
       _showBlockToast('弹幕空降：已跳至 ${AdBlock.fmtSeconds(suggestion.seconds)}（${suggestion.votes} 条弹幕提到）');
     } else {
       _showBlockToast('弹幕空降：空降点 ${AdBlock.fmtSeconds(suggestion.seconds)}（${suggestion.votes} 条弹幕提到）');
