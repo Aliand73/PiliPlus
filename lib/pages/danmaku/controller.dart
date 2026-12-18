@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:io' show File;
 
+import 'package:PiliPlus/adblock/adblock.dart';
 import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:PiliPlus/grpc/dm.dart';
 import 'package:PiliPlus/http/loading_state.dart';
@@ -51,6 +52,13 @@ class PlDanmakuController {
     if (res case Success(:final response)) {
       if (response.state == 1) {
         _plPlayerController.dmState.add(_cid);
+      }
+      if (segmentIndex == 0 && AdBlock.dmFallback) {
+        AdBlock.scanDanmaku(
+          response.elems
+              .map((e) => (text: e.content, progressMs: e.progress))
+              .toList(),
+        );
       }
       handleDanmaku(response.elems);
     } else {

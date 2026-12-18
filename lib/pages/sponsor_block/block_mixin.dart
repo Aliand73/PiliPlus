@@ -1,6 +1,7 @@
-import 'dart:async' show StreamSubscription, Timer;
+import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'dart:math' as math;
 
+import 'package:PiliPlus/adblock/adblock.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:PiliPlus/http/loading_state.dart';
@@ -24,6 +25,7 @@ mixin BlockConfigMixin {
   late final enablePgcSkip = pgcSkipType != SkipType.disable;
   late final enableSponsorBlock = Pref.enableSponsorBlock;
   late final enableBlock = enableSponsorBlock || enablePgcSkip;
+  bool get enableDmFallback => AdBlock.dmFallback;
   late final blockColor = Pref.blockColor;
   late final blockLimit = Pref.blockLimit * 1000;
   late final blockSettings = Pref.blockSettings;
@@ -59,11 +61,23 @@ mixin BlockMixin on GetxController {
   bool get isFileSource => false;
   late final isBlock = isUgc || !blockConfig.enablePgcSkip;
 
+  bool _sbQueryDone = false;
+  bool _sbHasSegment = false;
+  int? _dmTriedTarget;
+
   Future<void> querySponsorBlock({
     required String bvid,
     required int cid,
   }) async {
     resetBlock();
+    AdBlock.resetDanmaku();
+    AdBlock.dmSuggestion.addListener(_onDmSuggestion);
+
+    if (!blockConfig.enableSponsorBlock) {
+      _sbQueryDone = true;
+      _tryDmFallback();
+      return;
+    }
 
     final result = await SponsorBlock.getSkipSegments(bvid: bvid, cid: cid);
     switch (result) {
@@ -75,6 +89,33 @@ mixin BlockMixin on GetxController {
         }
       default:
     }
+    _sbQueryDone = true;
+    _tryDmFallback();
+  }
+
+  void _onDmSuggestion() {
+    _tryDmFallback();
+  }
+
+  void _tryDmFallback() {
+    if (isClosed) return;
+    if (!blockConfig.enableDmFallback) return;
+    if (!_sbQueryDone) return;
+    if (_sbHasSegment || _segmentList.isNotEmpty) return;
+    final suggestion = AdBlock.dmSuggestion.value;
+    if (suggestion == null) return;
+    if (_dmTriedTarget == suggestion.seconds) return;
+    final targetMs = suggestion.seconds * 1000;
+    if (currPosInMilliseconds >= targetMs - 3000) return;
+    _dmTriedTarget = suggestion.seconds;
+    final auto = AdBlock.dmAuto;
+    if (auto) {
+      unawaited(onSeek(Duration(milliseconds: targetMs)));
+      _showBlockToast('弹幕空降：已跳至 ${AdBlock.fmtSeconds(suggestion.seconds)}（${suggestion.votes} 条弹幕提到）');
+    } else {
+      _showBlockToast('弹幕空降：空降点 ${AdBlock.fmtSeconds(suggestion.seconds)}（${suggestion.votes} 条弹幕提到）');
+    }
+    AdBlock.log('弹幕兜底', '${auto ? '已自动跳转' : '已提示'}至 ${AdBlock.fmtSeconds(suggestion.seconds)}');
   }
 
   Future<void> initSkip() async {
@@ -158,6 +199,8 @@ mixin BlockMixin on GetxController {
                 },
               ),
         );
+
+        _sbHasSegment = _segmentList.isNotEmpty;
 
         // _segmentProgressList
         segmentProgressList.addAll(
@@ -445,6 +488,10 @@ mixin BlockMixin on GetxController {
 
   void resetBlock() {
     cancelBlockListener();
+    AdBlock.dmSuggestion.removeListener(_onDmSuggestion);
+    _sbQueryDone = false;
+    _sbHasSegment = false;
+    _dmTriedTarget = null;
     _lastBlockPos = null;
     videoLabel?.value = '';
     _segmentList.clear();
@@ -479,7 +526,7 @@ mixin BlockMixin on GetxController {
   @override
   void onClose() {
     _stopSkipTimer();
-    if (blockConfig.enableBlock) {
+    if (blockConfig.enableBlock || blockConfig.enableDmFallback) {
       resetBlock();
     }
     super.onClose();

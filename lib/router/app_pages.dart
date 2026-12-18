@@ -1,3 +1,5 @@
+import 'package:PiliPlus/pages/adblock/clean_center_page.dart';
+import 'package:PiliPlus/pages/adblock/clean_log_page.dart';
 import 'package:PiliPlus/pages/article/view.dart';
 import 'package:PiliPlus/pages/article_list/view.dart';
 import 'package:PiliPlus/pages/audio/view.dart';
@@ -150,6 +152,8 @@ class Routes {
     // 弹幕屏蔽管理
     GetPage(name: '/danmakuBlock', page: () => const DanmakuBlockPage()),
     GetPage(name: '/sponsorBlock', page: () => const SponsorBlockPage()),
+    GetPage(name: '/adBlock', page: () => const CleanCenterPage()),
+    GetPage(name: '/adBlockLog', page: () => const CleanLogPage()),
     GetPage(name: '/createFav', page: () => const CreateFavPage()),
     GetPage(name: '/editProfile', page: () => const EditProfilePage()),
     GetPage(name: '/settingsSearch', page: () => const SettingsSearchPage()),

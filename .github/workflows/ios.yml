@@ -8,12 +8,23 @@ on:
         required: false
         default: ""
         type: string
+      runner:
+        description: "runner label"
+        required: false
+        default: "macos-15-intel"
+        type: string
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "runner label"
+        required: false
+        default: "macos-15-intel"
+        type: string
 
 jobs:
   build-macos-app:
     name: Release IOS
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -33,6 +44,16 @@ jobs:
       - name: Apply Patch
         shell: pwsh
         run: lib/scripts/patch.ps1 iOS
+
+      - name: Patch iOS 26 SDK-only API for Xcode 16
+        run: |
+          set -e
+          dir=$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev" -maxdepth 1 -type d -name 'device_info_plus-13*' | head -1)
+          if [ -n "$dir" ]; then
+            f="$dir/ios/device_info_plus/Sources/device_info_plus/FPPDeviceInfoPlusPlugin.m"
+            sed -i '' -e 's/@available(iOS 26\.1, \*)/0/' -e 's/\[info isiOSAppOnVision\]/NO/' "$f"
+            echo "patched $f"
+          fi
 
       - name: Build iOS
         run: |

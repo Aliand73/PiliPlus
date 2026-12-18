@@ -13,7 +13,7 @@ enum NavigationBarType implements EnumWithLabel {
     HomePage(),
   ),
   dynamics(
-    '动态',
+    '关注',
     Icon(CustomIcons.motion_photos_on_outlined),
     Icon(CustomIcons.motion_photos_on),
     DynamicsPage(),
