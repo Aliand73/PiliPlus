@@ -2,10 +2,5 @@ import Flutter
 import UIKit
 
 class SceneDelegate: FlutterSceneDelegate {
-  @available(iOS 26.0, *)
-  override func preferredWindowingControlStyle(
-    for windowScene: UIWindowScene
-  ) -> UIWindowScene.WindowingControlStyle {
-    return .minimal
-  }
+  // Xcode 16（iOS 17 SDK）没有 UIWindowScene.WindowingControlStyle，去掉 iOS 26 窗口样式定制
 }
