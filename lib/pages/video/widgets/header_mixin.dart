@@ -354,48 +354,52 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                         onChanged: updateStrokeWidth,
                       ),
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '字体大小 ${(DanmakuOptions.danmakuFontScale * 100).toStringAsFixed(1)}%',
-                        ),
-                        resetBtn(theme, '100.0%', () => updateFontSize(1.0)),
-                      ],
-                    ),
-                    Padding(
-                      padding: sliderPadding,
-                      child: Slider(
-                        min: 0.5,
-                        max: 2.5,
-                        value: DanmakuOptions.danmakuFontScale,
-                        divisions: 200,
-                        label:
-                            '${(DanmakuOptions.danmakuFontScale * 100).toStringAsFixed(1)}%',
-                        onChanged: updateFontSize,
+                    if (!isFullScreen) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '字体大小（竖屏） ${(DanmakuOptions.danmakuFontScale * 100).toStringAsFixed(1)}%',
+                          ),
+                          resetBtn(theme, '100.0%', () => updateFontSize(1.0)),
+                        ],
                       ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '全屏字体大小 ${(DanmakuOptions.danmakuFontScaleFS * 100).toStringAsFixed(1)}%',
+                      Padding(
+                        padding: sliderPadding,
+                        child: Slider(
+                          min: 0.5,
+                          max: 2.5,
+                          value: DanmakuOptions.danmakuFontScale,
+                          divisions: 200,
+                          label:
+                              '${(DanmakuOptions.danmakuFontScale * 100).toStringAsFixed(1)}%',
+                          onChanged: updateFontSize,
                         ),
-                        resetBtn(theme, '120.0%', () => updateFontSizeFS(1.2)),
-                      ],
-                    ),
-                    Padding(
-                      padding: sliderPadding,
-                      child: Slider(
-                        min: 0.5,
-                        max: 2.5,
-                        value: DanmakuOptions.danmakuFontScaleFS,
-                        divisions: 200,
-                        label:
-                            '${(DanmakuOptions.danmakuFontScaleFS * 100).toStringAsFixed(1)}%',
-                        onChanged: updateFontSizeFS,
                       ),
-                    ),
+                    ],
+                    if (isFullScreen) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '全屏字体大小 ${(DanmakuOptions.danmakuFontScaleFS * 100).toStringAsFixed(1)}%',
+                          ),
+                          resetBtn(theme, '120.0%', () => updateFontSizeFS(1.2)),
+                        ],
+                      ),
+                      Padding(
+                        padding: sliderPadding,
+                        child: Slider(
+                          min: 0.5,
+                          max: 2.5,
+                          value: DanmakuOptions.danmakuFontScaleFS,
+                          divisions: 200,
+                          label:
+                              '${(DanmakuOptions.danmakuFontScaleFS * 100).toStringAsFixed(1)}%',
+                          onChanged: updateFontSizeFS,
+                        ),
+                      ),
+                    ],
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [

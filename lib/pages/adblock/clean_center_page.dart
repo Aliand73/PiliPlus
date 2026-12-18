@@ -154,15 +154,19 @@ class _CleanCenterPageState extends State<CleanCenterPage> {
         getTrailing: (_) => const Icon(Icons.chevron_right),
         onTap: (_, _) => Get.toNamed('/adBlockLog'),
       ).widget,
-      const ViewSliverSafeArea.bottom(minBottom: 40),
     ];
     return SimpleScaffold(
       appBar: AppBar(title: const Text('净化中心')),
       body: CustomScrollView(
         slivers: [
-          SliverList.builder(
-            itemCount: items.length,
-            itemBuilder: (context, index) => items[index],
+          ViewSliverSafeArea.bottom(
+            left: true,
+            right: true,
+            minBottom: 24,
+            sliver: SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) => items[index],
+            ),
           ),
         ],
       ),

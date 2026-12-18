@@ -8,12 +8,23 @@ on:
         required: false
         default: ""
         type: string
+      runner:
+        description: "runner label"
+        required: false
+        default: "macos-15-intel"
+        type: string
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "runner label"
+        required: false
+        default: "macos-15-intel"
+        type: string
 
 jobs:
   build-macos-app:
     name: Release IOS
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
