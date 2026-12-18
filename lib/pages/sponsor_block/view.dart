@@ -1,3 +1,4 @@
+import 'package:PiliPlus/adblock/adblock.dart';
 import 'package:PiliPlus/common/widgets/pair.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
@@ -7,6 +8,7 @@ import 'package:PiliPlus/http/sponsor_block_api.dart';
 import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
 import 'package:PiliPlus/models/common/sponsor_block/skip_type.dart';
 import 'package:PiliPlus/models_new/sponsor_block/user_info.dart';
+import 'package:PiliPlus/pages/setting/models/model.dart';
 import 'package:PiliPlus/pages/setting/slide_color_picker.dart';
 import 'package:PiliPlus/utils/filtering_text.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
@@ -40,6 +42,8 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
   bool _blockTrack = Pref.blockTrack;
   final _serverStatus = Rxn<bool>();
   final _userInfo = LoadingState<UserInfo>.loading().obs;
+  bool _testingNodes = false;
+  final Map<String, int?> _nodeLatency = {};
 
   Box setting = GStorage.setting;
 
@@ -304,6 +308,250 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     },
   );
 
+  void _applyServer(String url) {
+    setState(() {
+      _blockServer = url;
+    });
+    setting.put(SettingBoxKey.blockServer, url);
+    _checkServerStatus();
+    _getUserInfo();
+  }
+
+  Future<void> _testNodes() async {
+    if (_testingNodes) return;
+    setState(() {
+      _testingNodes = true;
+      _nodeLatency.clear();
+    });
+    await Future.wait(
+      AdBlock.presetNodes.map((node) async {
+        final ms = await AdBlock.testNode(node.url);
+        if (mounted) {
+          setState(() => _nodeLatency[node.url] = ms);
+        }
+      }),
+    );
+    if (mounted) {
+      setState(() => _testingNodes = false);
+    }
+  }
+
+  Widget _blockNodesSection(
+    ThemeData theme,
+    TextStyle titleStyle,
+    TextStyle subTitleStyle,
+  ) {
+    final outline = theme.colorScheme.outline;
+    final primary = theme.colorScheme.primary;
+    return Column(
+      children: [
+        ListTile(
+          dense: true,
+          title: Text('预置节点', style: titleStyle),
+          subtitle: Text(
+            '社区 server_list 共 18 个节点，这里预置 6 个代表；测速由客户端请求 /api/ready',
+            style: subTitleStyle,
+          ),
+          trailing: TextButton(
+            onPressed: _testingNodes ? null : _testNodes,
+            child: Text(_testingNodes ? '测速中…' : '一键测速'),
+          ),
+        ),
+        for (final node in AdBlock.presetNodes)
+          Builder(
+            builder: (context) {
+              final selected = _blockServer == node.url;
+              final tested = _nodeLatency.containsKey(node.url);
+              final ms = _nodeLatency[node.url];
+              final String latText;
+              final Color latColor;
+              if (!tested) {
+                latText = '未测';
+                latColor = outline;
+              } else if (ms == null) {
+                latText = '不可用';
+                latColor = theme.colorScheme.error;
+              } else {
+                latText = '${ms}ms';
+                latColor = ms < 900 ? primary : outline;
+              }
+              return ListTile(
+                dense: true,
+                onTap: () => _applyServer(node.url),
+                leading: Icon(
+                  selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                  color: selected ? primary : outline,
+                ),
+                title: Text(node.url, style: titleStyle),
+                subtitle: Text(node.label, style: subTitleStyle),
+                trailing: Text(
+                  '${selected ? '当前 · ' : ''}$latText',
+                  style: TextStyle(fontSize: 13, color: latColor),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  void _editDmInt({
+    required String title,
+    required String key,
+    required int value,
+    required int min,
+    required int max,
+    required String unit,
+  }) {
+    _textController.text = value.toString();
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(title),
+        content: TextFormField(
+          controller: _textController,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: InputDecoration(suffixText: unit),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        actions: [
+          TextButton(onPressed: Get.back, child: const Text('取消')),
+          TextButton(
+            onPressed: () {
+              final v = int.tryParse(_textController.text.trim());
+              if (v == null || v < min || v > max) {
+                SmartDialog.showToast('请输入 $min–$max 之间的整数');
+                return;
+              }
+              Get.back();
+              setting.put(key, v);
+              AdBlock.resetDanmaku();
+              setState(() {});
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _editDmKeywords() {
+    _textController.text = AdBlock.dmKeywords.join(',');
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('空降关键词'),
+        content: TextFormField(
+          controller: _textController,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: '用逗号分隔，如 指挥部,航班,工程',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: Get.back, child: const Text('取消')),
+          TextButton(
+            onPressed: () {
+              Get.back();
+              setting.put(
+                SettingBoxKey.adBlockDmKeywords,
+                _textController.text.trim(),
+              );
+              AdBlock.resetDanmaku();
+              setState(() {});
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dmFallbackSection(
+    ThemeData theme,
+    TextStyle titleStyle,
+    TextStyle subTitleStyle,
+  ) {
+    final primary = theme.colorScheme.primary;
+    return Column(
+      children: [
+        ListTile(
+          dense: true,
+          title: Text('弹幕关键词兜底', style: titleStyle),
+          subtitle: Text(
+            '空降助手没有片段、超时或关闭时生效；本地解析已下载的弹幕，不依赖服务器',
+            style: subTitleStyle,
+          ),
+        ),
+        SwitchModel(
+          title: '无标注时用弹幕兜底',
+          subtitle: '仅当空降助手没有片段、超时或关闭时触发',
+          setKey: SettingBoxKey.adBlockDmFallback,
+          defaultVal: true,
+          onChanged: (_) => AdBlock.resetDanmaku(),
+        ).widget,
+        SwitchModel(
+          title: '识别后自动跳过',
+          subtitle: '关闭则只显示提示，不自动跳转',
+          setKey: SettingBoxKey.adBlockDmAuto,
+          defaultVal: true,
+        ).widget,
+        ListTile(
+          dense: true,
+          title: Text('最少一致弹幕数', style: titleStyle),
+          subtitle: Text('同一坐标 ±2 秒内达到该条数才认可', style: subTitleStyle),
+          trailing: Text(
+            '${AdBlock.dmMinVotes} 条',
+            style: TextStyle(fontSize: 13, color: primary),
+          ),
+          onTap: () => _editDmInt(
+            title: '最少一致弹幕数',
+            key: SettingBoxKey.adBlockDmMinVotes,
+            value: AdBlock.dmMinVotes,
+            min: 1,
+            max: 20,
+            unit: '条',
+          ),
+        ),
+        ListTile(
+          dense: true,
+          title: Text('扫描范围', style: titleStyle),
+          subtitle: Text('只分析播放前这么久的弹幕（首段弹幕覆盖前 6 分钟）', style: subTitleStyle),
+          trailing: Text(
+            '前 ${AdBlock.dmRange} 秒',
+            style: TextStyle(fontSize: 13, color: primary),
+          ),
+          onTap: () => _editDmInt(
+            title: '扫描范围（秒）',
+            key: SettingBoxKey.adBlockDmRange,
+            value: AdBlock.dmRange,
+            min: 30,
+            max: 360,
+            unit: '秒',
+          ),
+        ),
+        ListTile(
+          dense: true,
+          title: Text('空降关键词', style: titleStyle),
+          subtitle: Text(AdBlock.dmKeywords.join(' / '), style: subTitleStyle),
+          trailing: Icon(Icons.chevron_right, color: theme.colorScheme.outline),
+          onTap: _editDmKeywords,
+        ),
+        ListTile(
+          dense: true,
+          title: Text('解析示例', style: titleStyle),
+          subtitle: Text(
+            '350航班→3:50，230工程→2:30，120指挥部→1:20；排除“呼叫指挥部”“指挥部呢”这类问句',
+            style: subTitleStyle,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _blockServerItem(
     ThemeData theme,
     TextStyle titleStyle,
@@ -506,7 +754,15 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           ),
           sliverDivider,
           SliverToBoxAdapter(
+            child: _blockNodesSection(theme, titleStyle, subTitleStyle),
+          ),
+          dividerL,
+          SliverToBoxAdapter(
             child: _blockServerItem(theme, titleStyle, subTitleStyle),
+          ),
+          dividerL,
+          SliverToBoxAdapter(
+            child: _dmFallbackSection(theme, titleStyle, subTitleStyle),
           ),
           dividerL,
           SliverToBoxAdapter(child: _aboutItem(titleStyle, subTitleStyle)),

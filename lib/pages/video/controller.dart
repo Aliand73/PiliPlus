@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert' show utf8, jsonDecode;
 import 'dart:io' show Platform, File;
 
+import 'package:PiliPlus/adblock/adblock.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/modal_bottom_sheet_layout.dart';
 import 'package:PiliPlus/common/widgets/pair.dart';
@@ -854,7 +855,7 @@ class VideoDetailController extends GetxController
 
   @pragma('vm:prefer-inline')
   Future<void> _queryVideoUrl(bool fromReset, bool autoFullScreenFlag) async {
-    if (plPlayerController.enableSponsorBlock && isBlock && !fromReset) {
+    if ((plPlayerController.enableSponsorBlock || AdBlock.dmFallback) && isBlock && !fromReset) {
       querySponsorBlock(bvid: bvid, cid: cid.value);
     }
     if (PlatformUtils.isMobile || Platform.isLinux) {

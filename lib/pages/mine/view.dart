@@ -20,6 +20,8 @@ import 'package:PiliPlus/pages/mine/widgets/history_item.dart';
 import 'package:PiliPlus/pages/mine/widgets/item_layout.dart';
 import 'package:PiliPlus/pages/mine/widgets/later_item.dart';
 import 'package:PiliPlus/pages/mine/widgets/sub_item.dart';
+import 'package:PiliPlus/pages/setting/models/model.dart';
+import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
@@ -102,6 +104,7 @@ class _MediaPageState extends CommonPageState<MinePage>
                   children: [
                     _buildUserInfo(),
                     _buildActions(),
+                    _buildCleanSection(),
                     for (final tab in controller.mineTabs)
                       switch (tab) {
                         .favorite => Obx(_buildFav),
@@ -117,6 +120,35 @@ class _MediaPageState extends CommonPageState<MinePage>
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildCleanSection() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+      child: Material(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            SwitchModel(
+              title: '净化模式',
+              subtitle: '隐藏首页推荐、相关推荐、搜索与评论里的广告卡片',
+              leading: const Icon(Icons.auto_awesome_outlined),
+              setKey: SettingBoxKey.adBlockEnable,
+              defaultVal: true,
+            ).widget,
+            NormalModel(
+              title: '净化中心',
+              subtitle: '分项开关、空降助手、净化日志',
+              leading: const Icon(Icons.tune),
+              getTrailing: (_) => const Icon(Icons.chevron_right),
+              onTap: (_, _) => Get.toNamed('/adBlock'),
+            ).widget,
+          ],
+        ),
+      ),
     );
   }
 

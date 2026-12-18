@@ -258,7 +258,20 @@ abstract final class SettingBoxKey {
       liveCdnUrl = 'liveCdnUrl',
       saveReply = 'saveReply',
       appFont = 'appFont',
-      foldDepth = 'foldDepth';
+      foldDepth = 'foldDepth',
+      adBlockEnable = 'adBlockEnable',
+      adBlockRecommend = 'adBlockRecommend',
+      adBlockRecommendExtra = 'adBlockRecommendExtra',
+      adBlockRelated = 'adBlockRelated',
+      adBlockSearch = 'adBlockSearch',
+      adBlockDynamic = 'adBlockDynamic',
+      adBlockReply = 'adBlockReply',
+      adBlockDmFallback = 'adBlockDmFallback',
+      adBlockDmMinVotes = 'adBlockDmMinVotes',
+      adBlockDmRange = 'adBlockDmRange',
+      adBlockDmAuto = 'adBlockDmAuto',
+      adBlockDmKeywords = 'adBlockDmKeywords',
+      adBlockLogs = 'adBlockLogs';
 }
 
 abstract final class LocalCacheKey {

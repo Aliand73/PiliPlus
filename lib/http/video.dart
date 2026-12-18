@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:PiliPlus/adblock/adblock.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -107,6 +108,7 @@ abstract final class VideoHttp {
 
   static bool _filterWebRcmd(dynamic i) {
     if (i['goto'] != 'av') return true;
+    if (AdBlock.filterWebRcmdItem(i)) return true;
     if (i['owner'] != null &&
         GlobalData().blackMids.contains(i['owner']['mid'])) {
       return true;
@@ -115,6 +117,7 @@ abstract final class VideoHttp {
   }
 
   static bool _filterAppRcmd(dynamic i) {
+    if (AdBlock.filterAppRcmdItem(i)) return true;
     if (i['card_goto'] == 'ad_av' ||
         i['card_goto'] == 'ad_web_s' ||
         i['ad_info'] != null ||
@@ -410,7 +413,8 @@ abstract final class VideoHttp {
     );
     if (res.data['code'] == 0) {
       final items = (res.data['data'] as List?)
-          ?.whereNotBlocked((e) => e['owner']?['mid'])
+          ?.where((e) => !AdBlock.filterRelatedItem(e))
+          .whereNotBlocked((e) => e['owner']?['mid'])
           .map((i) => HotVideoItemModel.fromJson(i));
       final list = RecommendFilter.applyFilterToRelatedVideos
           ? items?.where((i) => !RecommendFilter.filterAll(i)).toList()

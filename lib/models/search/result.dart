@@ -1,3 +1,4 @@
+import 'package:PiliPlus/adblock/adblock.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/models/horizontal_video_model.dart';
 import 'package:PiliPlus/models/model_avatar.dart';
@@ -30,7 +31,8 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
   SearchVideoData.fromJson(Map<String, dynamic> json) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
+        ?.where((e) => !AdBlock.filterSearchItem(e))
+        .whereNotBlocked((e) => e['mid'])
         .map((e) => SearchVideoItemModel.fromJson(e))
         .toList();
   }
@@ -47,13 +49,14 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
         switch (item['result_type']) {
           case 'video':
             list = (item['data'] as List?)
-                ?.whereNotBlocked((e) => e['mid'])
+                ?.where((e) => !AdBlock.filterSearchItem(e))
+                .whereNotBlocked((e) => e['mid'])
                 .map((e) => SearchVideoItemModel.fromJson(e))
                 .toList();
           case 'bili_user':
             if (item['data'] case List users when users.isNotEmpty) {
               for (final e in users) {
-                if (!GlobalData().blackMids.contains(e['mid'])) {
+                if (!AdBlock.filterSearchItem(e) && !GlobalData().blackMids.contains(e['mid'])) {
                   (searchUser ??= <SearchUser>[]).add(SearchUser.fromJson(e));
                 }
               }
@@ -61,7 +64,9 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
           case 'media_bangumi' || 'media_ft':
             if (item['data'] case List medias when medias.isNotEmpty) {
               (searchMedia ??= <SearchPgcItemModel>[]).addAll(
-                medias.map((e) => SearchPgcItemModel.fromJson(e)),
+                medias
+                    .where((e) => !AdBlock.filterSearchItem(e))
+                    .map((e) => SearchPgcItemModel.fromJson(e)),
               );
             }
           case 'activity':
@@ -254,7 +259,8 @@ class SearchUserData extends SearchNumData<SearchUserItemModel> {
   SearchUserData.fromJson(Map<String, dynamic> json) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
+        ?.where((e) => !AdBlock.filterSearchItem(e))
+        .whereNotBlocked((e) => e['mid'])
         .map<SearchUserItemModel>((e) => SearchUserItemModel.fromJson(e))
         .toList();
   }
@@ -508,7 +514,8 @@ class SearchArticleData extends SearchNumData<SearchArticleItemModel> {
   SearchArticleData.fromJson(Map<String, dynamic> json) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
+        ?.where((e) => !AdBlock.filterSearchItem(e))
+        .whereNotBlocked((e) => e['mid'])
         .map((e) => SearchArticleItemModel.fromJson(e))
         .toList();
   }
