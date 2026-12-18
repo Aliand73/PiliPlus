@@ -185,6 +185,8 @@ dependencies:
 dependency_overrides:
   # macos-15 runner 的 Xcode 16 SDK 无 iOS 26 的 NWPath.isUltraConstrained
   connectivity_plus: 7.0.0
+  # 13.x 使用 iOS 26 SDK 的 NSProcessInfo.isiOSAppOnVision
+  device_info_plus: 12.1.0
   flutter_inappwebview_android:
     git:
       url: https://github.com/bggRGjQaUbCoE/flutter_inappwebview.git
