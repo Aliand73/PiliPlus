@@ -649,6 +649,69 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     },
   );
 
+  void _showSkipTypeSheet(
+    BuildContext context,
+    int index,
+    Pair<SegmentType, SkipType> item,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final sheetTheme = Theme.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      height: 10,
+                      width: 10,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _blockColor[index],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${item.first.title} · 跳过方式',
+                      style: sheetTheme.textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+              for (final e in SkipType.values)
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    e == item.second
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: e == item.second
+                        ? sheetTheme.colorScheme.primary
+                        : sheetTheme.colorScheme.outline,
+                  ),
+                  title: Text(e.label),
+                  onTap: () {
+                    item.second = e;
+                    setting.put(
+                      SettingBoxKey.blockSettings,
+                      _blockSettings.map((e) => e.second.index).toList(),
+                    );
+                    Navigator.of(ctx).pop();
+                    setState(() {});
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void onSelectColor(
     BuildContext context,
     int index,
@@ -794,8 +857,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         final isDisable = item.second == SkipType.disable;
         return ListTile(
           dense: true,
-          enabled: item.second != SkipType.disable,
-          onTap: () => onSelectColor(context, index, color, item),
+          onTap: () => _showSkipTypeSheet(context, index, item),
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
